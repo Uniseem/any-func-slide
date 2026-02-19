@@ -1,0 +1,68 @@
+\documentclass{article}
+\usepackage{amsmath, amssymb}
+\usepackage[margin=1in]{geometry}
+\usepackage[]{ctex}
+\title{\textbf{TRAN 类支持的函数调用说明书}}
+\author{}
+\date{}
+
+\begin{document}
+	
+	\maketitle
+	
+	\section*{输入格式说明}
+	
+	在使用 TRAN 类时，变量统一用 $x$ 表示，还有，可以写一连串的函数，比如\textbf{3*x+exp(x)}  
+	\medskip
+	
+	\textbf{乘法运算必须明确写出星号 ``*''，不能省略。例如：}
+	\[
+	3 * \sin(x)
+	\]
+	而不能写成
+	\[
+	3\sin(x).
+	\]
+	
+	\section*{支持的函数列表}
+	
+	下面列出了 TRAN 类所支持的所有函数调用及其数学意义：
+	
+	\medskip
+	
+	\textbf{sin(x)} 表示 $\sin(x)$，即正弦函数。  
+	
+	\textbf{cos(x)} 表示 $\cos(x)$，即余弦函数。  
+	
+	\textbf{tan(x)} 表示 $\tan(x)$，即正切函数。  
+	
+	\textbf{exp(x)} 表示 $\exp(x)$，即 $e^x$（自然指数函数）。  
+	
+	\textbf{log(x)} 表示 $\log(x)$，即自然对数 $\ln(x)$。注意，调用时参数必须大于零。  
+	
+	\textbf{log10(x)} 表示 $\log_{10}(x)$，即以 10 为底的对数，调用时参数也必须大于零。  
+	
+	\textbf{sqrt(x)} 表示 $\sqrt{x}$，即平方根函数，调用时参数必须为非负数。  
+	
+	\textbf{abs(x)} 表示 $|x|$，即绝对值函数。  
+	
+	\textbf{asin(x)} 表示 $\arcsin(x)$，即反正弦函数，其值域通常在 $\left[-\frac{\pi}{2}, \frac{\pi}{2}\right]$ 内。  
+	
+	\textbf{acos(x)} 表示 $\arccos(x)$，即反余弦函数，其值域在 $[0,\pi]$ 内。  
+	
+	\textbf{atan(x)} 表示 $\arctan(x)$，即反正切函数，其值域在 $\left(-\frac{\pi}{2}, \frac{\pi}{2}\right)$ 内。  
+	
+	\textbf{sinh(x)} 表示 $\sinh(x)$，即双曲正弦函数。  
+	
+	\textbf{cosh(x)} 表示 $\cosh(x)$，即双曲余弦函数。  
+	
+	\textbf{tanh(x)} 表示 $\tanh(x)$，即双曲正切函数。  
+	
+	\bigskip
+	
+	\textbf{再次提醒：} \textbf{如果希望表达 $3 \cdot \sin(x)$，则必须写为
+	\[
+	3 * \sin(x).
+	\]
+}
+\end{document}
