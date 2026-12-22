@@ -128,14 +128,37 @@ jobs:
           body: |
             ## ANY_F_SLIDE - Function Slope Simulation / 任意函数下滑仿真
 
-            Cross-platform standalone packages built with **Qt 6.8.2** for **Windows (x64)** and **macOS (Universal: Apple Silicon & Intel)**.
-            基于 **Qt 6.8.2** 构建的 **Windows (x64)** 与 **macOS (Apple Silicon / Intel 通用架构)** 免安装双平台发行版。
+            基于 **Qt 6.8.2** 构建的 **macOS (Apple Silicon / Intel 通用架构)** 与 **Windows (x64)** 免安装双平台发行版。
+            Cross-platform standalone packages built with **Qt 6.8.2** for **macOS (Universal: Apple Silicon & Intel)** and **Windows (x64)**.
 
-            ### Downloads / 下载说明
-            - **Windows (x64)**: `any-func-slide-windows-x64.zip` — 解压后直接运行 `ANY_F_SLIDE.exe`
-            - **macOS (Universal `arm64` + `x86_64`)**: `any-func-slide-macos-universal.dmg` — 打开镜像并将 `ANY_F_SLIDE.app` 拖入 `Applications`（若首次打开提示未签名应用，可在终端执行 `xattr -cr /Applications/ANY_F_SLIDE.app`）
+            ---
 
-            ### Features / 功能特点
+            ### 🚀 一键安装命令（推荐，自动绕过未签名/未公证拦截）
+
+            由于安装包未进行 Apple 开发者公证 / Windows 代码签名认证，浏览器直接下载打开可能会提示 **“已损坏，无法打开 / 无法验证开发者”**。推荐直接在终端粘贴以下一键命令完成下载、安装、解除拦截并启动：
+
+            #### macOS 一键下载安装（打开「终端 / Terminal」粘贴回车）
+            ```bash
+            hdiutil detach /tmp/any-func-slide-mnt -quiet 2>/dev/null || true; curl -fL -o /tmp/any-func-slide.dmg https://github.com/Uniseem/any-func-slide/releases/download/${{ github.ref_name }}/any-func-slide-macos-universal.dmg && hdiutil attach /tmp/any-func-slide.dmg -mountpoint /tmp/any-func-slide-mnt -nobrowse -quiet && rm -rf /Applications/ANY_F_SLIDE.app && cp -R /tmp/any-func-slide-mnt/ANY_F_SLIDE.app /Applications/ && hdiutil detach /tmp/any-func-slide-mnt -quiet && rm -f /tmp/any-func-slide.dmg && xattr -cr /Applications/ANY_F_SLIDE.app && open -a /Applications/ANY_F_SLIDE.app
+            ```
+
+            > **若已手动下载 `.dmg` 并拖入了「应用程序」但弹窗报错**，在终端运行这一行即可解除拦截并打开：
+            > ```bash
+            > xattr -cr /Applications/ANY_F_SLIDE.app && open -a /Applications/ANY_F_SLIDE.app
+            > ```
+
+            #### Windows 一键下载安装（打开「PowerShell」粘贴回车）
+            ```powershell
+            $d="$HOME\Desktop\ANY_F_SLIDE"; curl.exe -fL -o "$env:TEMP\any-func-slide.zip" "https://github.com/Uniseem/any-func-slide/releases/download/${{ github.ref_name }}/any-func-slide-windows-x64.zip"; Expand-Archive -Force "$env:TEMP\any-func-slide.zip" $d; Remove-Item "$env:TEMP\any-func-slide.zip"; Get-ChildItem $d -Recurse | Unblock-File; Start-Process "$d\ANY_F_SLIDE.exe"
+            ```
+
+            ---
+
+            ### 📦 手动下载说明 / Manual Downloads
+            - **macOS (Universal `arm64` + `x86_64`)**: `any-func-slide-macos-universal.dmg` — 打开镜像将 `ANY_F_SLIDE.app` 拖入 `Applications`，首次运行前执行上方 `xattr -cr /Applications/ANY_F_SLIDE.app`
+            - **Windows (x64)**: `any-func-slide-windows-x64.zip` — 解压后运行 `ANY_F_SLIDE.exe`（若弹出 SmartScreen 提示，点击「更多信息」→「仍要运行」）
+
+            ### ✨ 功能特点 / Features
             - **表达式解析器 / Expression Parser**：支持四则运算、幂运算、三角/反三角、双曲、指数与对数函数
             - **重力下滑物理仿真 / Physics Simulation**：基于能量守恒实时计算有效运动区间、下滑总时间与末速度
             - **动态动画与内置说明书 / Animated Visualization & Docs**：基于 `QCustomPlot` 实时演示小球轨迹，并内置可缩放输入规则查看器
