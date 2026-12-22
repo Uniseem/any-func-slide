@@ -1,110 +1,46 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
-#include<qcustomplot.h>
-#include <iostream>
-#include <string>
-#include <vector>
-#include <map>
-#include <cmath>
-#include <algorithm>
-#include <cctype>
-#include <sstream>
-#include <stdexcept>
-#include <functional>
-#include <stack>
-#include<QString>
-#include <QTimer>               // 用于动画定时器
-#include <algorithm>            // 用于 std::max_element
-#include <cmath>
-#include <string>
-#include <map>
-#include <functional>
-#include <stack>
-#include <iostream>
-#include <string>
-#include <vector>
-#include <stack>
-#include<QImage>
-#include <map>
-#include <functional>
+#include <qcustomplot.h>
+#include <QApplication>
+#include <QDialog>
+#include <QGraphicsScene>
+#include <QGraphicsView>
+#include <QImage>
+#include <QMessageBox>
+#include <QPixmap>
+#include <QScreen>
+#include <QString>
+#include <QTimer>
+#include <QVBoxLayout>
+#include <QWheelEvent>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <functional>
+#include <iostream>
 #include <limits>
-#include <sstream>
-#include <stdexcept>
-#include <iostream>
-#include <string>
-#include <vector>
-#include <stack>
 #include <map>
-#include <functional>
-#include <algorithm>
-#include <cctype>
-#include <cmath>
-#include <limits>
 #include <sstream>
-#include <stdexcept>
-
-
-
-#include <iostream>
-#include <string>
-#include <vector>
 #include <stack>
-#include <map>
-#include <cmath>
-#include <algorithm>
-#include <cctype>
-
-
-
-#include <iostream>
-#include <string>
-#include <vector>
-#include <stack>
-#include <map>
-#include <cmath>
-#include <algorithm>
-#include <cctype>
-#include <sstream>
-#include <algorithm>
-#include <sstream>
-#include <cmath>
-#include <limits>
 #include <stdexcept>
 #include <string>
-#include <vector>
-#include <stack>
 #include <unordered_set>
-#include <cmath>
-#include <cctype>
-using namespace std;
-//以下是输入类：
-
-
-#include <string>
-#include <map>
-#include <functional>
-#include <stack>
 #include <vector>
-#include <algorithm>
-#include <sstream>
-#include <cmath>
-#include <limits>
-#include <stdexcept>
 
 using namespace std;
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
-    ,
-    animationTimer(nullptr)  // 初始化新增成员
+    , animationTimer(nullptr)
     , x(nullptr)
     , y(nullptr)
-// ... 其他成员初始化 ...
+    , v(nullptr)
+    , t(nullptr)
+    , currentFlag(0)
+    , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    // 其他初始化代码...
+    setWindowTitle("ANY_F_SLIDE - 任意函数下滑仿真");
 }
 class TRAN {
 private:
@@ -143,17 +79,18 @@ void TRAN::tokenize(const std::string& s, std::vector<std::string>& tokens) {
     std::string tmp;
     for (size_t i = 0; i < s.size(); ++i) {
         char c = s[i];
-        if (isspace(c)) continue;
+        unsigned char uc = static_cast<unsigned char>(c);
+        if (std::isspace(uc)) continue;
 
-        if (isalnum(c)) {
+        if (std::isalnum(uc)) {
             tmp += c;
             // 处理连续字母组成的函数名
-            while (i+1 < s.size() && isalnum(s[i+1])) {
+            while (i+1 < s.size() && std::isalnum(static_cast<unsigned char>(s[i+1]))) {
                 tmp += s[++i];
             }
             tokens.push_back(tmp);
             tmp.clear();
-        } else if (c == '.' || (isdigit(c) && !tmp.empty())) {
+        } else if (c == '.' || (std::isdigit(uc) && !tmp.empty())) {
             tmp += c;
         } else {
             if (!tmp.empty()) {
@@ -172,7 +109,7 @@ void TRAN::tokenize(const std::string& s, std::vector<std::string>& tokens) {
                     // 添加参数并自动补全括号
                     size_t j = i+1;
                     std::string arg;
-                    while (j < s.size() && (isalnum(s[j]) || s[j] == '.')) {
+                    while (j < s.size() && (std::isalnum(static_cast<unsigned char>(s[j])) || s[j] == '.')) {
                         arg += s[j++];
                     }
                     tokens.push_back(arg.empty() ? "x" : arg);
@@ -517,6 +454,10 @@ void MainWindow::Simulation(int n, double left, double right, TRAN* FYC) {
         ui->state->setText(QString::fromStdString(FYC->get_state()));
         return;
     }
+    if (n <= 0 || right <= left) {
+        ui->state->setText("ERROR: 参数范围无效");
+        return;
+    }
     ui->state->setText(QString::fromStdString(FYC->get_state()));
 
     // 分配内存 - 完整范围
@@ -530,9 +471,14 @@ void MainWindow::Simulation(int n, double left, double right, TRAN* FYC) {
     currentFlag = n;
 
     // 计算完整范围的函数值
-    for (int i = 0; i <= n; i++) {
-        x[i] = left + h * i;
-        y[i] = FYC->f(x[i]);
+    try {
+        for (int i = 0; i <= n; i++) {
+            x[i] = left + h * i;
+            y[i] = FYC->f(x[i]);
+        }
+    } catch (const std::exception& e) {
+        ui->state->setText(QString("ERROR: ") + e.what());
+        return;
     }
 
     // 计算有效运动范围
@@ -650,15 +596,16 @@ void MainWindow::Simulation(int n, double left, double right, TRAN* FYC) {
 }
 MainWindow::~MainWindow()
 {
+    if (animationTimer) {
+        animationTimer->stop();
+        delete animationTimer;
+        animationTimer = nullptr;
+    }
+    delete[] x;
+    delete[] y;
+    delete[] v;
+    delete[] t;
     delete ui;
-    // if (animationTimer) {
-    //     animationTimer->stop();
-    //     delete animationTimer;
-    // }
-    // if (x) delete[] x;
-    // if (y) delete[] y;
-    // if (v) delete[] v;
-    // if (t) delete[] t;
 }
 
 void MainWindow::on_beginButtom_clicked()
@@ -698,7 +645,7 @@ protected:
 
 void MainWindow::on_toolButton_clicked() {
     // 1. 加载图片
-    QImage image(":/new/prefix1/document_00(1).jpg");
+    QImage image(":/new/prefix1/document_00.jpg");
     if (image.isNull()) {
         QMessageBox::warning(this, "错误", "无法加载图片！");
         return;

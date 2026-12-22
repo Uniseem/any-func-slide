@@ -1,0 +1,141 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            qt_arch: win64_msvc2022_64
+            artifact_name: any-func-slide-windows-x64
+          - os: macos-latest
+            qt_arch: clang_64
+            artifact_name: any-func-slide-macos-universal
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC environment (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install Qt 6.8.2
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.2'
+          target: 'desktop'
+          arch: ${{ matrix.qt_arch }}
+          cache: true
+
+      - name: Build and package (Windows x64)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build, dist | Out-Null
+          Push-Location build
+          qmake ../ANY_F_SLIDE.pro "CONFIG+=release" "CONFIG-=debug_and_release"
+          nmake
+          Pop-Location
+
+          $exe = Get-ChildItem -Path build -Filter "ANY_F_SLIDE.exe" -Recurse | Select-Object -First 1
+          if (-not $exe) {
+            throw "Built ANY_F_SLIDE.exe was not found."
+          }
+          Copy-Item $exe.FullName -Destination dist/ANY_F_SLIDE.exe
+          windeployqt --release --no-translations --compiler-runtime dist/ANY_F_SLIDE.exe
+
+          if ($env:VCToolsRedistDir) {
+            Get-ChildItem -Path "$env:VCToolsRedistDir\x64" -Filter "*.CRT" -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
+              Copy-Item -Path "$($_.FullName)\*.dll" -Destination dist -ErrorAction SilentlyContinue
+            }
+          }
+
+          Compress-Archive -Path dist/* -DestinationPath any-func-slide-windows-x64.zip
+
+      - name: Build and package (macOS Universal)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build dist
+          pushd build
+          qmake ../ANY_F_SLIDE.pro "CONFIG+=release"
+          make -j"$(sysctl -n hw.ncpu)"
+          popd
+
+          cp -R build/ANY_F_SLIDE.app dist/ANY_F_SLIDE.app
+          macdeployqt dist/ANY_F_SLIDE.app -always-overwrite
+          codesign --force --deep --sign - dist/ANY_F_SLIDE.app
+          file dist/ANY_F_SLIDE.app/Contents/MacOS/ANY_F_SLIDE
+
+          ln -s /Applications dist/Applications
+          for attempt in 1 2 3; do
+            if hdiutil create -volname "ANY_F_SLIDE" -srcfolder dist -ov -format UDZO any-func-slide-macos-universal.dmg; then
+              break
+            fi
+            sleep 3
+          done
+          test -f any-func-slide-macos-universal.dmg
+
+      - name: Upload Windows package
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: any-func-slide-windows-x64.zip
+
+      - name: Upload macOS package
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: any-func-slide-macos-universal.dmg
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "ANY_F_SLIDE ${{ github.ref_name }} - Function Slope Simulation / 任意函数下滑仿真"
+          files: |
+            artifacts/any-func-slide-windows-x64.zip
+            artifacts/any-func-slide-macos-universal.dmg
+          body: |
+            ## ANY_F_SLIDE - Function Slope Simulation / 任意函数下滑仿真
+
+            Cross-platform standalone packages built with **Qt 6.8.2** for **Windows (x64)** and **macOS (Universal: Apple Silicon & Intel)**.
+            基于 **Qt 6.8.2** 构建的 **Windows (x64)** 与 **macOS (Apple Silicon / Intel 通用架构)** 免安装双平台发行版。
+
+            ### Downloads / 下载说明
+            - **Windows (x64)**: `any-func-slide-windows-x64.zip` — 解压后直接运行 `ANY_F_SLIDE.exe`
+            - **macOS (Universal `arm64` + `x86_64`)**: `any-func-slide-macos-universal.dmg` — 打开镜像并将 `ANY_F_SLIDE.app` 拖入 `Applications`（若首次打开提示未签名应用，可在终端执行 `xattr -cr /Applications/ANY_F_SLIDE.app`）
+
+            ### Features / 功能特点
+            - **表达式解析器 / Expression Parser**：支持四则运算、幂运算、三角/反三角、双曲、指数与对数函数
+            - **重力下滑物理仿真 / Physics Simulation**：基于能量守恒实时计算有效运动区间、下滑总时间与末速度
+            - **动态动画与内置说明书 / Animated Visualization & Docs**：基于 `QCustomPlot` 实时演示小球轨迹，并内置可缩放输入规则查看器
