@@ -40,7 +40,10 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    setWindowTitle("ANY_F_SLIDE - 任意函数下滑仿真");
+    setWindowTitle("任意函数下滑仿真");
+    ui->state->setReadOnly(true);
+    ui->time->setReadOnly(true);
+    ui->v1->setReadOnly(true);
 }
 class TRAN {
 private:

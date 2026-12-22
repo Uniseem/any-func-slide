@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>MainWindow</string>
+   <string>任意函数下滑仿真</string>
   </property>
   <widget class="QWidget" name="centralwidget">
    <widget class="QTextBrowser" name="textBrowser">
@@ -40,10 +40,10 @@ li.checked::marker { content: &quot;\2612&quot;; }
    <widget class="QPushButton" name="beginButtom">
     <property name="geometry">
      <rect>
-      <x>10</x>
-      <y>340</y>
-      <width>104</width>
-      <height>24</height>
+      <x>20</x>
+      <y>390</y>
+      <width>156</width>
+      <height>34</height>
      </rect>
     </property>
     <property name="text">
@@ -63,10 +63,10 @@ li.checked::marker { content: &quot;\2612&quot;; }
    <widget class="QWidget" name="layoutWidget">
     <property name="geometry">
      <rect>
-      <x>10</x>
-      <y>200</y>
-      <width>341</width>
-      <height>132</height>
+      <x>20</x>
+      <y>204</y>
+      <width>381</width>
+      <height>174</height>
      </rect>
     </property>
     <layout class="QHBoxLayout" name="horizontalLayout_2">
@@ -170,10 +170,10 @@ li.checked::marker { content: &quot;\2612&quot;; }
    <widget class="QWidget" name="">
     <property name="geometry">
      <rect>
-      <x>10</x>
-      <y>380</y>
-      <width>281</width>
-      <height>51</height>
+      <x>20</x>
+      <y>438</y>
+      <width>381</width>
+      <height>74</height>
      </rect>
     </property>
     <layout class="QHBoxLayout" name="horizontalLayout_4">
